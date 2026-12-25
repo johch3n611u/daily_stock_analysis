@@ -5356,9 +5356,17 @@ Output the complete Decision Dashboard in JSON format."""
         if len(fenced_matches) == 1:
             match = fenced_matches[0]
             outside = (text[:match.start()] + text[match.end():]).strip()
-            if outside:
-                raise ValueError("ambiguous_json")
             fence_lang = (match.group("lang") or "").strip().lower()
+            if outside:
+                # A lone explicit ```json fence stays one unambiguous candidate
+                # even with model commentary around it (e.g. the stock-name
+                # correction preamble the analysis prompt itself requests).
+                if (
+                    fence_lang != "json"
+                    or "```" in outside
+                    or self._contains_embedded_json_object(outside)
+                ):
+                    raise ValueError("ambiguous_json")
             if fence_lang not in {"", "json"}:
                 raise ValueError("ambiguous_json")
             json_str = match.group("body").strip()

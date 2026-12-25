@@ -298,6 +298,22 @@ class TestAnalyzerSchemaFallback(unittest.TestCase):
 
         self.assertEqual(getattr(context.exception, "details", {}).get("reason"), "ambiguous_json")
 
+    def test_validate_json_response_accepts_json_fence_with_leading_commentary(self) -> None:
+        analyzer = GeminiAnalyzer.__new__(GeminiAnalyzer)
+        analyzer._config_override = SimpleNamespace(generation_backend="litellm")
+
+        analyzer._validate_json_response("""【股票名称更正】：0050.TW 的正确中文全称为 **元大台灣50 ETF（0050）**。
+
+```json
+{
+  "stock_name": "元大台灣50 ETF（0050）",
+  "sentiment_score": 55,
+  "trend_prediction": "震荡",
+  "operation_advice": "观望",
+  "analysis_summary": "指数ETF震荡整理"
+}
+```""")
+
     def test_validate_json_response_rejects_generic_fence_with_outside_text(self) -> None:
         analyzer = GeminiAnalyzer.__new__(GeminiAnalyzer)
         analyzer._config_override = SimpleNamespace(generation_backend="litellm")

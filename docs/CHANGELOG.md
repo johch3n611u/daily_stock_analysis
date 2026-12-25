@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [修复] LLM 响应为「说明文字 + 单一 ```json 围栏」时不再误判为 ambiguous_json：围栏外仅剩无 JSON 候选的模型旁注（如分析 Prompt 本身要求的股票名称更正行）时按唯一 JSON 候选解析，多围栏/围栏外含 JSON/非 json 语言围栏仍保持原拒绝行为。
+
 - [新功能] 大盘复盘 `MARKET_REVIEW_REGION` 新增 `tw`（台股：加权指数 `^TWII` / 柜买指数 `^TWOII`），支持与美股等市场逗号组合（如 `us,tw`）；补齐台股市场 Profile、策略蓝图、中英文/韩文标题、行情单位与分享图区域识别。
 - [改进] 0050.TW 等台股 ETF 通过 `00` 开头代码后缀识别为指数/ETF 标的，QQQ 通过内置名称映射稳定识别；台股标的搜索维度改用台股/ETF 语汇，不再出现上交所/深交所/cninfo 等 A 股专属词。新增股票名称映射 `0050.TW` 与 `QQQ`。
 - [新功能] 个股分析新增 `long_term_outlook`（3-12 个月长期展望）字段，贯穿 Prompt、解析、信号/历史/报告与通知渲染；DecisionSignal 后验评估支持 `swing`（20 交易日）与 `long`（60 交易日）期限。
