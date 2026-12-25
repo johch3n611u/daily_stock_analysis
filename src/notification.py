@@ -1013,6 +1013,8 @@ class NotificationService(
                     outlook_lines.append(f"- **短期（1-3日）**：{result.short_term_outlook}")
                 if hasattr(result, 'medium_term_outlook') and result.medium_term_outlook:
                     outlook_lines.append(f"- **中期（1-2周）**：{result.medium_term_outlook}")
+                if hasattr(result, 'long_term_outlook') and result.long_term_outlook:
+                    outlook_lines.append(f"- **长期（3-12个月）**：{result.long_term_outlook}")
                 if outlook_lines:
                     report_lines.extend([
                         "#### 🔮 市场展望",

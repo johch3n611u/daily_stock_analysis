@@ -85,6 +85,22 @@ def is_tw_suffix_symbol(stock_code: str) -> bool:
     return is_suffix_market_symbol(stock_code, "tw")
 
 
+def is_tw_etf_symbol(stock_code: str) -> bool:
+    """Return True for TWSE/TPEx ETF/ETN Yahoo symbols (base starts with ``00``).
+
+    Taiwan listed ETFs/ETNs use 4-6 digit codes beginning with ``00`` (e.g.
+    0050.TW, 006208.TW, 00878.TW); regular TWSE stocks use other leading digits.
+    """
+
+    parts = split_suffix_symbol(stock_code)
+    if parts is None:
+        return False
+    base, suffix = parts
+    if get_suffix_market(f"{base}.{suffix}") != "tw":
+        return False
+    return base.startswith("00")
+
+
 def normalize_suffix_market_symbol(stock_code: str) -> Optional[str]:
     """Normalize supported suffix-only symbols to upper-case Yahoo form."""
 

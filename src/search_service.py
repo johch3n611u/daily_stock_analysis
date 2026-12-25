@@ -40,9 +40,11 @@ from src.config import (
     resolve_news_window_days,
 )
 from src.data.stock_mapping import (
+    STOCK_NAME_MAP,
     canonicalize_foreign_stock_code,
     foreign_stock_english_aliases,
 )
+from src.services.market_symbol_utils import get_suffix_market, is_tw_etf_symbol
 from src.services.run_diagnostics import record_provider_run, record_provider_run_started
 
 logger = logging.getLogger(__name__)
@@ -2675,7 +2677,10 @@ class SearchService:
         Judge if symbol is index-tracking ETF or market index.
         For such symbols, analysis focuses on index movement only, not issuer company risks.
         """
-        code = (stock_code or '').strip().split('.')[0]
+        raw_code = (stock_code or '').strip().upper()
+        if is_tw_etf_symbol(raw_code):
+            return True
+        code = raw_code.split('.')[0]
         if not code:
             return False
         # A-share ETF
@@ -2684,9 +2689,12 @@ class SearchService:
         # US index (SPX, DJI, IXIC etc.)
         if is_us_index_code(code):
             return True
-        # US/HK ETF: foreign symbol + name contains fund-like keywords
+        # US/HK ETF: foreign symbol + name contains fund-like keywords.
+        # Fall back to the static name map so known ETFs (e.g. QQQ) stay
+        # classified even when live name lookup is unavailable.
         if SearchService._is_foreign_stock(code):
-            name_upper = (stock_name or '').upper()
+            effective_name = (stock_name or '').strip() or STOCK_NAME_MAP.get(raw_code, '') or STOCK_NAME_MAP.get(code, '')
+            name_upper = effective_name.upper()
             return any(kw in name_upper for kw in SearchService._ETF_NAME_KEYWORDS)
         return False
 
@@ -4463,6 +4471,35 @@ class SearchService:
                     'tavily_topic': None,
                     'strict_freshness': False,
                 },
+            ]
+        elif get_suffix_market(stock_code) == "tw":
+            if is_index_etf:
+                tw_dimensions = [
+                    ("latest_news", f"{stock_name} {stock_code} 最新 新聞 重大 事件", "最新消息", "news", True),
+                    ("market_analysis", f"{stock_name} 指數表現 追蹤誤差 研究報告", "機構分析", None, False),
+                    ("risk_check", f"{stock_name} {stock_code} 指數走勢 追蹤誤差 流動性 風險", "風險排查", None, False),
+                    ("announcements", f"{stock_name} {stock_code} 公告 成分股 調整 配息", "公司公告", "news", True),
+                    ("earnings", f"{stock_name} 指數成分 淨值 配息 表現", "業績預期", None, False),
+                    ("industry", f"{stock_name} 成分股 權重 產業配置", "行業分析", None, False),
+                ]
+            else:
+                tw_dimensions = [
+                    ("latest_news", f"{stock_name} {stock_code} 最新 新聞 重大 事件", "最新消息", "news", True),
+                    ("market_analysis", f"{stock_name} 研究報告 目標價 評級 深度分析", "機構分析", None, False),
+                    ("risk_check", f"{stock_name} 減持 處罰 違規 訴訟 利空 風險", "風險排查", "news", True),
+                    ("announcements", f"{stock_name} {stock_code} 公告 公開資訊觀測站 mops.twse.com.tw", "公司公告", "news", True),
+                    ("earnings", f"{stock_name} 營收 財報 法人說明會", "業績預期", None, False),
+                    ("industry", f"{stock_name} 產業 競爭對手 市佔率 前景", "行業分析", None, False),
+                ]
+            search_dimensions = [
+                {
+                    'name': name,
+                    'query': query,
+                    'desc': desc,
+                    'tavily_topic': topic,
+                    'strict_freshness': strict,
+                }
+                for name, query, desc, topic, strict in tw_dimensions
             ]
         else:
             search_dimensions = [

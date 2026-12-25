@@ -1755,6 +1755,7 @@ class AnalysisResult:
     trend_analysis: str = ""  # 走势形态分析（支撑位、压力位、趋势线等）
     short_term_outlook: str = ""  # 短期展望（1-3日）
     medium_term_outlook: str = ""  # 中期展望（1-2周）
+    long_term_outlook: str = ""  # 长期展望（3-12个月）
 
     # ========== 技术面分析 ==========
     technical_analysis: str = ""  # 技术指标综合分析
@@ -1829,6 +1830,7 @@ class AnalysisResult:
             'trend_analysis': self.trend_analysis,
             'short_term_outlook': self.short_term_outlook,
             'medium_term_outlook': self.medium_term_outlook,
+            'long_term_outlook': self.long_term_outlook,
             'technical_analysis': self.technical_analysis,
             'ma_analysis': self.ma_analysis,
             'volume_analysis': self.volume_analysis,
@@ -2082,6 +2084,7 @@ class GeminiAnalyzer:
     "trend_analysis": "走势形态分析",
     "short_term_outlook": "短期1-3日展望",
     "medium_term_outlook": "中期1-2周展望",
+    "long_term_outlook": "长期3-12个月展望",
     "technical_analysis": "技术面综合分析",
     "ma_analysis": "均线系统分析",
     "volume_analysis": "量能分析",
@@ -2270,6 +2273,7 @@ class GeminiAnalyzer:
     "trend_analysis": "走势形态分析",
     "short_term_outlook": "短期1-3日展望",
     "medium_term_outlook": "中期1-2周展望",
+    "long_term_outlook": "长期3-12个月展望",
     "technical_analysis": "技术面综合分析",
     "ma_analysis": "均线系统分析",
     "volume_analysis": "量能分析",
@@ -2433,6 +2437,7 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
     "trend_analysis": "Price pattern analysis",
     "short_term_outlook": "Short-term outlook (1-3 days)",
     "medium_term_outlook": "Medium-term outlook (1-2 weeks)",
+    "long_term_outlook": "Long-term outlook (3-12 months)",
     "technical_analysis": "Overall technical analysis",
     "ma_analysis": "Moving-average analysis",
     "volume_analysis": "Volume analysis",
@@ -5534,6 +5539,7 @@ Output the complete Decision Dashboard in JSON format."""
                 trend_analysis=data.get('trend_analysis', ''),
                 short_term_outlook=data.get('short_term_outlook', ''),
                 medium_term_outlook=data.get('medium_term_outlook', ''),
+                long_term_outlook=data.get('long_term_outlook', ''),
                 # 技术面
                 technical_analysis=data.get('technical_analysis', ''),
                 ma_analysis=data.get('ma_analysis', ''),

@@ -229,6 +229,40 @@ KR_BLUEPRINT = MarketStrategyBlueprint(
     ],
 )
 
+TW_BLUEPRINT = MarketStrategyBlueprint(
+    region="tw",
+    title="台湾市场三段式复盘策略",
+    positioning="聚焦加权指数与柜买指数趋势、台积电权重、外资动向与全球科技风险偏好，形成次日交易计划。",
+    principles=[
+        "先看加权指数与柜买指数是否同向，再观察台积电等权重股与外资筹码。",
+        "结合美股科技股与费半走势，判断台湾电子供应链的风险偏好。",
+        "只基于可得指数、新闻和价格行为判断，不臆造市场广度或板块统计。",
+    ],
+    dimensions=[
+        StrategyDimension(
+            name="趋势结构",
+            objective="判断台股处于上攻、震荡还是防守阶段。",
+            checkpoints=["加权指数/柜买指数是否同向", "台积电等权重股是否支撑指数", "关键支撑阻力是否被突破"],
+        ),
+        StrategyDimension(
+            name="资金与外部联动",
+            objective="识别外资动向、汇率与美股科技股对台股的影响。",
+            checkpoints=["新台币汇率方向", "外资与三大法人筹码变化", "费半与纳斯达克隔夜表现"],
+        ),
+        StrategyDimension(
+            name="主题线索",
+            objective="提炼可延续主线与需要规避的拥挤方向。",
+            checkpoints=["半导体/电子代工/IC设计链持续性", "AI 服务器与高股息主题轮动", "新闻催化是否支撑价格行为"],
+        ),
+    ],
+    action_framework=[
+        "进攻：加权与柜买共振上行 + 美股科技风险偏好改善 + 权重股确认。",
+        "均衡：指数分化或汇率扰动，控制仓位并等待确认。",
+        "防守：权重股转弱或美股科技回调，优先控制回撤。",
+    ],
+)
+
+
 def get_market_strategy_blueprint(region: str) -> MarketStrategyBlueprint:
     """Return strategy blueprint by market region."""
     if region == "us":
@@ -239,4 +273,6 @@ def get_market_strategy_blueprint(region: str) -> MarketStrategyBlueprint:
         return JP_BLUEPRINT
     if region == "kr":
         return KR_BLUEPRINT
+    if region == "tw":
+        return TW_BLUEPRINT
     return CN_BLUEPRINT

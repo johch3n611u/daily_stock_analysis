@@ -1073,6 +1073,7 @@ class HistoryService:
                 trend_analysis=raw_result.get("trend_analysis", ""),
                 short_term_outlook=raw_result.get("short_term_outlook", ""),
                 medium_term_outlook=raw_result.get("medium_term_outlook", ""),
+                long_term_outlook=raw_result.get("long_term_outlook", ""),
                 technical_analysis=raw_result.get("technical_analysis", ""),
                 ma_analysis=raw_result.get("ma_analysis", ""),
                 volume_analysis=raw_result.get("volume_analysis", ""),

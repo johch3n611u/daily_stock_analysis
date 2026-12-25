@@ -44,7 +44,14 @@ SUPPORTED_OUTCOME_HORIZONS = {
     "3d": 3,
     "5d": 5,
     "10d": 10,
+    # Medium/long horizons already exist in DecisionSignal.HORIZONS; map them
+    # to deterministic trading-day windows so long-term calls are scorable.
+    "swing": 20,
+    "long": 60,
 }
+# ReviewMemory stays on the original short-horizon contract so existing
+# clients and docs keep their exact validation behavior.
+SUPPORTED_REVIEW_HORIZONS = frozenset({"1d", "3d", "5d", "10d"})
 DEFAULT_STATS_STATUSES = ("active", "expired", "invalidated", "closed")
 OUTCOME_VALUES = frozenset({"hit", "miss", "neutral"})
 EVAL_STATUSES = frozenset({"completed", "unable"})
@@ -397,7 +404,7 @@ class DecisionSignalOutcomeService:
         filter_codes = DecisionSignalService._stock_filter_codes(code) or [code]
         canonical_code = filter_codes[0]
         horizon_norm = self._normalize_optional_enum(
-            horizon, frozenset(SUPPORTED_OUTCOME_HORIZONS), "horizon"
+            horizon, SUPPORTED_REVIEW_HORIZONS, "horizon"
         )
         horizons_norm = [horizon_norm] if horizon_norm else sorted(SUPPORTED_OUTCOME_HORIZONS)
         stats_rows = self.repo.list_stats_rows(

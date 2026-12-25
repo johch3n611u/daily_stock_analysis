@@ -373,6 +373,7 @@ class AnalysisReportSchema(BaseModel):
     trend_analysis: Optional[str] = None
     short_term_outlook: Optional[str] = None
     medium_term_outlook: Optional[str] = None
+    long_term_outlook: Optional[str] = None
     technical_analysis: Optional[str] = None
     ma_analysis: Optional[str] = None
     volume_analysis: Optional[str] = None

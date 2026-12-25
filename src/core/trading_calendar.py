@@ -652,7 +652,7 @@ def compute_effective_region(
         '': all relevant markets closed, skip market review
         'cn' | 'hk' | 'us' | 'jp' | 'kr' | 'both': effective subset for today
     """
-    markets = ("cn", "hk", "us", "jp", "kr")
+    markets = ("cn", "hk", "us", "jp", "kr", "tw")
     normalized = (config_region or "cn").strip().lower()
     if not normalized:
         normalized = "cn"
