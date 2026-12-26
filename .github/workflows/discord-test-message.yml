@@ -1,0 +1,35 @@
+name: Discord Test Message
+
+# 临时工作流：把真实分析摘要发到 Discord，验证后即删除。
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        description: 'Discord message content (max 2000 chars)'
+        required: true
+        type: string
+
+jobs:
+  send-test-message:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send message to Discord
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          MESSAGE: ${{ inputs.message }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+
+          url = os.environ["DISCORD_WEBHOOK_URL"]
+          content = (os.environ.get("MESSAGE") or "")[:2000]
+          payload = json.dumps({"content": content}).encode("utf-8")
+          req = urllib.request.Request(
+              url,
+              data=payload,
+              headers={"Content-Type": "application/json", "User-Agent": "dsa-report"},
+              method="POST",
+          )
+          with urllib.request.urlopen(req, timeout=30) as resp:
+              print(f"discord_status={resp.status}")
+          PY
