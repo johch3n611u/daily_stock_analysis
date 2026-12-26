@@ -1,0 +1,47 @@
+name: Discord Test Message
+
+# 临时工作流：验证 DISCORD_WEBHOOK_URL secret 可用后即删除。
+on:
+  workflow_dispatch:
+    inputs:
+      test_results:
+        description: 'Full test suite results summary'
+        required: true
+        type: string
+
+jobs:
+  send-test-message:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send test message to Discord
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          TEST_RESULTS: ${{ inputs.test_results }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+
+          url = os.environ["DISCORD_WEBHOOK_URL"]
+          results = os.environ.get("TEST_RESULTS", "n/a")
+          content = (
+              "✅ daily_stock_analysis 測試訊息（GitHub Actions）\n"
+              f"🧪 完整離線測試：{results}\n"
+              "\n"
+              "新功能「先看这里（白话版）」已接入報告與 API，範例：\n"
+              "👉 現在該做什麼：可以考慮分批買進，但別一次押滿（買入｜評分 72｜信心 中）\n"
+              "🎯 參考量位：想買參考價 450 ｜ 跌破就賣 420 ｜ 到了可賣 530\n"
+              "⚖️ 划不划算：拿 1 元風險約換 2.7 元利潤（劃算）\n"
+              "❗ 特別注意：現價比理想買點高 4.4%，別追高，等回落\n"
+              "\n"
+              "（此為一次性驗證訊息，用完即刪除此 workflow）"
+          )
+          payload = json.dumps({"content": content}).encode("utf-8")
+          req = urllib.request.Request(
+              url,
+              data=payload,
+              headers={"Content-Type": "application/json", "User-Agent": "dsa-test"},
+              method="POST",
+          )
+          with urllib.request.urlopen(req, timeout=30) as resp:
+              print(f"discord_status={resp.status}")
+          PY
