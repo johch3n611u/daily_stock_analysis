@@ -337,12 +337,6 @@ def parse_arguments() -> argparse.Namespace:
     )
 
     parser.add_argument(
-        '--themes',
-        type=str,
-        help='按板块分析（读取 config/themes.json）：逗号分隔板块名，或 all；会与 --stocks 合并去重'
-    )
-
-    parser.add_argument(
         '--portfolio',
         type=str.lower,
         choices=('futu',),
@@ -927,7 +921,6 @@ def run_full_analysis(
     raise_errors: bool = False,
     analysis_targets: Optional[List[AnalysisTarget]] = None,
     refresh_watchlist: bool = True,
-    theme_groups: Optional[Dict[str, List[str]]] = None,
 ) -> bool:
     """
     执行完整的分析流程（个股 + 大盘复盘）
@@ -1095,7 +1088,6 @@ def run_full_analysis(
             save_context_snapshot=save_context_snapshot,
             daily_market_context_enabled=should_use_daily_market_context,
             daily_market_context_allow_generate=should_use_daily_market_context,
-            theme_groups=theme_groups,
         )
         if should_use_daily_market_context:
             # Prompt-side context can reuse historical summaries, while full-merge
@@ -1419,7 +1411,6 @@ def _run_analysis_with_runtime_scheduler_lock(
     args: argparse.Namespace,
     stock_codes: Optional[List[str]] = None,
     analysis_targets: Optional[List[AnalysisTarget]] = None,
-    theme_groups: Optional[Dict[str, List[str]]] = None,
 ) -> bool:
     from src.services.runtime_scheduler import run_with_global_analysis_lock
 
@@ -1430,13 +1421,15 @@ def _run_analysis_with_runtime_scheduler_lock(
         locked_args: argparse.Namespace,
         locked_stock_codes: Optional[List[str]] = None,
     ) -> bool:
-        result = run_full_analysis(
-            locked_config,
-            locked_args,
-            locked_stock_codes,
-            analysis_targets=analysis_targets,
-            theme_groups=theme_groups,
-        )
+        if analysis_targets is None:
+            result = run_full_analysis(locked_config, locked_args, locked_stock_codes)
+        else:
+            result = run_full_analysis(
+                locked_config,
+                locked_args,
+                locked_stock_codes,
+                analysis_targets=analysis_targets,
+            )
         task_result["ok"] = bool(result)
         return task_result["ok"]
 
@@ -1768,39 +1761,13 @@ def main() -> int:
         logger.info("同时指定了 --portfolio；实际分析时 portfolio 将覆盖 --stocks")
     stock_codes = None
     analysis_targets = None
-    theme_groups = None
-    theme_tokens: List[str] = []
-    if getattr(args, "themes", None):
-        if _skip_stock_entry:
-            logger.warning("--themes 仅在单次分析模式生效；当前模式不消费股票列表，已忽略")
-        else:
-            from src.services.theme_watchlist import (
-                get_theme_codes,
-                load_theme_watchlist,
-                select_themes,
-            )
-
-            try:
-                theme_groups = select_themes(args.themes, load_theme_watchlist())
-            except (FileNotFoundError, ValueError) as exc:
-                logger.error("板块配置错误: %s", exc)
-                return 1
-            theme_tokens = get_theme_codes(theme_groups)
-            logger.info(
-                "使用板块分析: %s",
-                ", ".join(f"{name}({len(codes)})" for name, codes in theme_groups.items()),
-            )
-    if (args.stocks or theme_tokens) and not _skip_stock_entry:
-        # 在解析 --stocks/--themes 前先 best-effort 刷新股票索引注册表，保证首次运行能吃到
+    if args.stocks and not _skip_stock_entry:
+        # 在解析 --stocks 前先 best-effort 刷新股票索引注册表，保证首次运行能吃到
         # 刷新后的 alias/身份；失败/超时/禁用不阻断分析。仅 --stocks 入口需要，
         # 其他模式由 run_full_analysis 内的既有刷新覆盖。
         _refresh_stock_index_cache_for_analysis(config)
-        tokens = [c for c in split_stock_list(args.stocks) if (c or "").strip()] if args.stocks else []
-        for code in theme_tokens:
-            if code not in tokens:
-                tokens.append(code)
-        entry_label = "--themes" if theme_tokens and not args.stocks else "--stocks"
-        resolved = _classify_stock_list_tokens(tokens, entry_label=entry_label)
+        tokens = [c for c in split_stock_list(args.stocks) if (c or "").strip()]
+        resolved = _classify_stock_list_tokens(tokens, entry_label="--stocks")
         if resolved is None:
             return 1
         stock_codes, analysis_targets = resolved
@@ -2132,7 +2099,7 @@ def main() -> int:
         if config.run_immediately:
             try:
                 analysis_ok = _run_analysis_with_runtime_scheduler_lock(
-                    config, args, stock_codes, analysis_targets, theme_groups=theme_groups
+                    config, args, stock_codes, analysis_targets
                 )
             except FutuPortfolioError as exc:
                 if not start_serve:

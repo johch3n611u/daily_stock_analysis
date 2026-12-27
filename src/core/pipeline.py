@@ -248,7 +248,6 @@ class StockAnalysisPipeline:
         portfolio_context: Optional[Dict[str, Any]] = None,
         daily_market_context_enabled: Optional[bool] = None,
         daily_market_context_allow_generate: bool = True,
-        theme_groups: Optional[Dict[str, List[str]]] = None,
     ):
         """
         初始化调度器
@@ -276,11 +275,6 @@ class StockAnalysisPipeline:
             else bool(daily_market_context_enabled)
         )
         self.daily_market_context_allow_generate = daily_market_context_allow_generate
-        self.theme_groups = {
-            str(name): [str(code).strip().upper() for code in codes if str(code).strip()]
-            for name, codes in (theme_groups or {}).items()
-            if str(name).strip()
-        } or None
         
         # 初始化各模块
         self.db = get_db()
@@ -4442,25 +4436,7 @@ class StockAnalysisPipeline:
         """Generate aggregate report with backward-compatible notifier fallback."""
         generator = getattr(self.notifier, "generate_aggregate_report", None)
         if callable(generator):
-            base_report = generator(results, report_type)
-        elif report_type == ReportType.BRIEF and hasattr(self.notifier, "generate_brief_report"):
-            base_report = self.notifier.generate_brief_report(results)
-        else:
-            base_report = self.notifier.generate_dashboard_report(results)
-
-        theme_groups = getattr(self, "theme_groups", None)
-        if theme_groups and results:
-            from src.services.theme_watchlist import build_theme_report
-
-            try:
-                theme_report = build_theme_report(
-                    results,
-                    theme_groups,
-                    report_language=getattr(self.config, "report_language", None),
-                )
-            except Exception as exc:  # 板块汇总失败不能阻断主报告
-                logger.warning("生成板块汇总失败，已跳过: %s", exc)
-                theme_report = ""
-            if theme_report:
-                return f"{theme_report}\n\n---\n\n{base_report}"
-        return base_report
+            return generator(results, report_type)
+        if report_type == ReportType.BRIEF and hasattr(self.notifier, "generate_brief_report"):
+            return self.notifier.generate_brief_report(results)
+        return self.notifier.generate_dashboard_report(results)

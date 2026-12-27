@@ -23,21 +23,6 @@ on:
         required: false
         default: false
         type: boolean
-      themes:
-        description: '板块分析（如 all 或 光通信,晶片；留空则使用 THEMES 变量）'
-        required: false
-        default: ''
-        type: string
-      max_workers:
-        description: '并行分析线程数（留空使用 MAX_WORKERS 变量或 1）'
-        required: false
-        default: ''
-        type: string
-      timeout_minutes:
-        description: '任务超时分钟数（留空使用 ANALYSIS_TIMEOUT_MINUTES 变量或 30）'
-        required: false
-        default: ''
-        type: string
 
 # 并发控制：同一时间只运行一个分析任务
 concurrency:
@@ -51,7 +36,7 @@ jobs:
     # 推荐位置仍是 Settings -> Secrets and variables -> Actions -> Repository variables。
     environment: STOCK_LIST
     # 添加超时限制，防止任务卡死
-    timeout-minutes: ${{ fromJSON(github.event.inputs.timeout_minutes || vars.ANALYSIS_TIMEOUT_MINUTES || '30') }}
+    timeout-minutes: ${{ fromJSON(vars.ANALYSIS_TIMEOUT_MINUTES || '30') }}
     
     steps:
       - name: 随机延迟（避免固定时间访问）
@@ -443,8 +428,6 @@ jobs:
           # ==========================================
           # 避免直接写入 STOCK_LIST，保留同名 Environment variables 的 runner 环境值。
           STOCK_LIST_CONFIG: ${{ vars.STOCK_LIST || secrets.STOCK_LIST }}
-          # 可选：板块分析（如 all 或 光通信,晶片）；设置后会与 STOCK_LIST 合并分析
-          THEMES: ${{ github.event.inputs.themes || vars.THEMES || secrets.THEMES }}
           MARKET_REVIEW_REGION: ${{ vars.MARKET_REVIEW_REGION || secrets.MARKET_REVIEW_REGION || 'us,tw' }}
           MARKET_REVIEW_COLOR_SCHEME: ${{ vars.MARKET_REVIEW_COLOR_SCHEME || secrets.MARKET_REVIEW_COLOR_SCHEME || 'green_up' }}
           
@@ -463,7 +446,7 @@ jobs:
           # 系统配置
           # ==========================================
           LOG_LEVEL: INFO
-          MAX_WORKERS: ${{ github.event.inputs.max_workers || vars.MAX_WORKERS || secrets.MAX_WORKERS || '1' }}
+          MAX_WORKERS: ${{ vars.MAX_WORKERS || secrets.MAX_WORKERS || '1' }}
           # 筹码分布：默认 false（云端接口不稳定）；需启用时在 Settings → Variables 添加 ENABLE_CHIP_DISTRIBUTION=true
           ENABLE_CHIP_DISTRIBUTION: ${{ vars.ENABLE_CHIP_DISTRIBUTION || secrets.ENABLE_CHIP_DISTRIBUTION || 'false' }}
           # 实时行情数据源优先级（未设置时由运行时按已配置的 Key 自动选择）
@@ -573,20 +556,13 @@ jobs:
             echo "⚡ 已启用强制运行模式（跳过交易日检查）"
           fi
 
-          # 可选板块参数：设置 THEMES 时与 STOCK_LIST 合并（保持 0050.TW/QQQ 等既有自选股）
-          THEMES_ARGS=""
-          if [ -n "${THEMES:-}" ]; then
-            THEMES_ARGS="--themes $THEMES --stocks $STOCK_LIST"
-            echo "📦 板块分析: $THEMES"
-          fi
-
           # 执行分析
           if [ "$MODE" = "market-only" ]; then
             python main.py --market-review $FORCE_RUN_ARG
           elif [ "$MODE" = "stocks-only" ]; then
-            python main.py --no-market-review $THEMES_ARGS $FORCE_RUN_ARG
+            python main.py --no-market-review $FORCE_RUN_ARG
           else
-            python main.py $THEMES_ARGS $FORCE_RUN_ARG
+            python main.py $FORCE_RUN_ARG
           fi
       
       - name: 上传分析报告
