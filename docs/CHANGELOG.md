@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [新功能] 新增板块自选分析：`config/themes.json`（可用 `THEME_WATCHLIST_FILE` 覆盖）定义板块→股票，`python main.py --themes 光通信,晶片,電力,儲存,算力`（或 `all`）自动去重展开成分股并走完整分析流程（新闻、技术面、短中长期展望、白话总结均保留），报告顶部新增「板块日报」汇总（均分、平均涨跌、买卖观望计数、最强标的），并可与 `--stocks` 合并使用；详细说明见 `docs/themes.md`。
+- [新功能] 分析报告顶部新增「先看这里（白话版）」确定性摘要，并随 API `report.plain_summary` 与 `AnalysisResult.to_dict()["plain_summary"]` 返回：用新手可照做的白话给出当前动作、空仓/持仓建议、涨跌原因（最強多空訊號/利好/風險）、参考价位、赚赔比、缺口径止损/追高/点位倒挂提醒；详细技术面与原有字段保持不变，同时分析 Prompt 要求 `one_sentence` / `position_advice` 等结论字段使用白话表达。
 - [修复] LLM 响应为「说明文字 + 单一 ```json 围栏」时不再误判为 ambiguous_json：围栏外仅剩无 JSON 候选的模型旁注（如分析 Prompt 本身要求的股票名称更正行）时按唯一 JSON 候选解析，多围栏/围栏外含 JSON/非 json 语言围栏仍保持原拒绝行为。
 
 - [新功能] 大盘复盘 `MARKET_REVIEW_REGION` 新增 `tw`（台股：加权指数 `^TWII` / 柜买指数 `^TWOII`），支持与美股等市场逗号组合（如 `us,tw`）；补齐台股市场 Profile、策略蓝图、中英文/韩文标题、行情单位与分享图区域识别。

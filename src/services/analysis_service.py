@@ -32,6 +32,7 @@ from src.services.run_diagnostics import (
     reset_run_diagnostic_context,
 )
 from src.services.empty_news import empty_news_disclosure
+from src.services.plain_summary import build_plain_summary
 
 logger = logging.getLogger(__name__)
 
@@ -266,6 +267,7 @@ class AnalysisService:
                 "stop_loss": sniper_points.get("stop_loss"),
                 "take_profit": sniper_points.get("take_profit"),
             },
+            "plain_summary": build_plain_summary(result, report_language),
             "details": {
                 "news_summary": result.news_summary,
                 "empty_news_disclosure": empty_news_disclosure(result, report_language),

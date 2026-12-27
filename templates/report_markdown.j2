@@ -6,6 +6,18 @@
 {{ market_status_line }}
 {% endif %}
 
+{% if enriched %}
+## 🧭 {{ plain_title }}
+
+{% for e in enriched %}
+{% for line in e.plain_lines %}
+{{ line }}
+{% endfor %}
+
+{% endfor %}
+---
+{% endif %}
+
 ## 📊 {{ labels.summary_heading }}
 
 {% for e in enriched %}
@@ -67,7 +79,7 @@
 
 **{{ e.signal_emoji }} {{ e.signal_text }}** | {{ localize_trend_prediction(result.trend_prediction, report_language) }}
 
-> **{{ labels.one_sentence_label }}**: {{ core.get('one_sentence', result.analysis_summary) }}
+> **{{ labels.one_sentence_label }}**: {{ e.plain_summary.get('summary') or result.analysis_summary }}
 
 ⏰ **{{ labels.time_sensitivity_label }}**: {{ core.get('time_sensitivity', labels.default_time_sensitivity) }}
 
@@ -75,8 +87,19 @@
 {% if pos_advice %}
 | {{ labels.position_status_label }} | {{ labels.action_advice_label }} |
 |---------|---------|
-| 🆕 **{{ labels.no_position_label }}** | {{ pos_advice.get('no_position', e.localized_operation_advice) }} |
-| 💼 **{{ labels.has_position_label }}** | {{ pos_advice.get('has_position', labels.continue_holding) }} |
+| 🆕 **{{ labels.no_position_label }}** | {{ pos_advice.get('no_position') or e.plain_summary.get('no_position') or e.localized_operation_advice }} |
+| 💼 **{{ labels.has_position_label }}** | {{ pos_advice.get('has_position') or e.plain_summary.get('has_position') or labels.continue_holding }} |
+{% endif %}
+
+{% if result.short_term_outlook or result.medium_term_outlook or result.long_term_outlook %}
+### 🔭 {{ labels.outlook_heading }}
+
+{% if result.short_term_outlook %}- **{{ labels.short_term_label }}**: {{ result.short_term_outlook }}
+{% endif %}
+{% if result.medium_term_outlook %}- **{{ labels.medium_term_label }}**: {{ result.medium_term_outlook }}
+{% endif %}
+{% if result.long_term_outlook %}- **{{ labels.long_term_label }}**: {{ result.long_term_outlook }}
+{% endif %}
 {% endif %}
 
 {{ market_snapshot(result) }}

@@ -9,6 +9,9 @@
 **📊 {{ labels.summary_heading }}**
 {% for e in enriched %}
 {{ e.signal_emoji }} **{{ e.stock_name }}({{ e.result.code }})**: {{ e.signal_text }} | {{ labels.score_label }} {{ e.result.sentiment_score }} | {{ e.localized_trend_prediction }}
+{% if e.plain_summary.get('headline') %}
+👉 {{ e.plain_summary.get('headline') }}
+{% endif %}
 {% if e.empty_news_disclosure %}
 {{ e.empty_news_disclosure }}
 {% endif %}
@@ -23,7 +26,11 @@
 
 ### {{ e.signal_emoji }} **{{ e.signal_text }}** | {{ e.stock_name }}({{ result.code }})
 
-{% set one_sentence = core.get('one_sentence', result.analysis_summary) if core else result.analysis_summary %}
+{% if e.plain_summary.get('headline') %}
+👉 **{{ e.plain_summary.get('headline') }}**
+{% endif %}
+
+{% set one_sentence = e.plain_summary.get('summary') or result.analysis_summary %}
 {% if one_sentence %}
 📌 **{{ one_sentence[:80] }}**
 {% endif %}

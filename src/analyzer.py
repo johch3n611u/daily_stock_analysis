@@ -104,6 +104,7 @@ from src.schemas.decision_scale import (
 from src.schemas.report_schema import AnalysisReportSchema
 from src.market_context import detect_market, get_market_role, get_market_guidelines
 from src.services.daily_market_context import format_daily_market_context_prompt_section
+from src.services.plain_summary import build_plain_summary
 from src.market_phase_prompt import format_market_phase_prompt_section
 from src.market_structure_prompt import format_market_structure_prompt_section
 
@@ -1856,6 +1857,7 @@ class AnalysisResult:
             'change_pct': self.change_pct,
             'model_used': self.model_used,
             'market_structure_context': self.market_structure_context,
+            'plain_summary': build_plain_summary(self),
         }
 
     def get_core_conclusion(self) -> str:
@@ -2730,6 +2732,7 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
 - All human-readable JSON values must be written in English.
 - Use the common English company name when you are confident; otherwise keep the original listed company name instead of inventing one.
 - This includes `stock_name`, `trend_prediction`, `operation_advice`, `confidence_level`, nested dashboard text, checklist items, and all narrative summaries.
+- Write `one_sentence`, `position_advice`, `analysis_summary`, and `buy_reason` in plain everyday English a beginner can act on: say what to do, at what price, and where to cut losses; explain any technical term in parentheses.
 """
         if lang == "ko":
             return base_prompt + """
@@ -2741,6 +2744,7 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
 - All human-readable JSON values must be written in Korean (한국어).
 - Use the common Korean or original listed company name when confident; do not invent one.
 - This includes `stock_name`, `trend_prediction`, `operation_advice`, `confidence_level`, nested dashboard text, checklist items, and all narrative summaries.
+- Write `one_sentence`, `position_advice`, `analysis_summary`, and `buy_reason` in plain everyday Korean a beginner can act on: say what to do, at what price, and where to cut losses; explain any technical term in parentheses.
 """
         return base_prompt + """
 
@@ -2749,6 +2753,7 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
 - 所有 JSON 键名保持不变。
 - `decision_type` 必须保持为 `buy|hold|sell`。
 - 所有面向用户的人类可读文本值必须使用中文。
+- `one_sentence`、`position_advice`、`analysis_summary`、`buy_reason` 要用新手能直接照做的白话写：直接说现在该做什么、多少价位买、跌破哪里卖；必须出现的术语用括号解释。
 """
 
     def _has_channel_config(self, config: Config) -> bool:

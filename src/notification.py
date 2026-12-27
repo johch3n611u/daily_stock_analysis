@@ -55,6 +55,11 @@ from src.report_language import (
     normalize_strategy_synthesis_payload,
     strategy_invalid_opinion_count,
 )
+from src.services.plain_summary import (
+    build_plain_summary,
+    format_plain_summary_lines,
+    get_plain_title,
+)
 from src.schemas.decision_action import (
     display_action_fields_for_result,
     display_decision_type_for_result,
@@ -1201,6 +1206,20 @@ class NotificationService(
                 report_lines.append(f"- {limitation}")
             report_lines.append("")
 
+    @staticmethod
+    def _format_outlook_lines(result: AnalysisResult, labels: Dict[str, str]) -> List[str]:
+        """Render short/medium/long-term outlook lines when present."""
+        lines: List[str] = []
+        for attr, label_key in (
+            ("short_term_outlook", "short_term_label"),
+            ("medium_term_outlook", "medium_term_label"),
+            ("long_term_outlook", "long_term_label"),
+        ):
+            text = str(getattr(result, attr, "") or "").strip()
+            if text:
+                lines.append(f"- **{labels.get(label_key, label_key)}**: {text}")
+        return lines
+
     def _get_display_operation_advice(
         self,
         result: AnalysisResult,
@@ -1319,6 +1338,23 @@ class NotificationService(
         ]
         self._append_market_status_line(report_lines, results, report_language)
 
+        # 白话版摘要放在最前面，让新手先看到结论与动作；详细技术分析仍保留在下方。
+        if results:
+            report_lines.extend([f"## 🧭 {get_plain_title(report_language)}", ""])
+            for r in sorted_results:
+                _, signal_emoji, _ = self._get_signal_level(r)
+                display_name = self._get_display_name(r, report_language)
+                report_lines.extend(
+                    format_plain_summary_lines(
+                        build_plain_summary(r, report_language),
+                        report_language,
+                        heading_level=3,
+                        stock_title=f"{signal_emoji} {display_name}（{r.code}）",
+                    )
+                )
+                report_lines.append("")
+            report_lines.extend(["---", ""])
+
         # === 新增：分析结果摘要 (Issue #112) ===
         if results:
             report_lines.extend([
@@ -1393,7 +1429,8 @@ class NotificationService(
 
                 # ========== 核心结论 ==========
                 core = dashboard.get('core_conclusion', {}) if dashboard else {}
-                one_sentence = core.get('one_sentence', result.analysis_summary)
+                plain = build_plain_summary(result, report_language)
+                one_sentence = plain.get('summary') or result.analysis_summary
                 time_sense = core.get('time_sensitivity', labels['default_time_sensitivity'])
                 pos_advice = core.get('position_advice', {})
 
@@ -1412,8 +1449,17 @@ class NotificationService(
                     report_lines.extend([
                         f"| {labels['position_status_label']} | {labels['action_advice_label']} |",
                         "|---------|---------|",
-                        f"| 🆕 **{labels['no_position_label']}** | {pos_advice.get('no_position', self._get_display_operation_advice(result, report_language))} |",
-                        f"| 💼 **{labels['has_position_label']}** | {pos_advice.get('has_position', labels['continue_holding'])} |",
+                        f"| 🆕 **{labels['no_position_label']}** | {pos_advice.get('no_position') or plain.get('no_position') or self._get_display_operation_advice(result, report_language)} |",
+                        f"| 💼 **{labels['has_position_label']}** | {pos_advice.get('has_position') or plain.get('has_position') or labels['continue_holding']} |",
+                        "",
+                    ])
+
+                outlook_lines = self._format_outlook_lines(result, labels)
+                if outlook_lines:
+                    report_lines.extend([
+                        f"### 🔭 {labels['outlook_heading']}",
+                        "",
+                        *outlook_lines,
                         "",
                     ])
 
@@ -1696,8 +1742,12 @@ class NotificationService(
                 lines.append(f"### {signal_emoji} **{signal_text}** | {stock_name}({result.code})")
                 lines.append("")
 
+                plain = build_plain_summary(result, report_language)
+                lines.append(f"👉 **{plain['headline']}**")
+                lines.append("")
+
                 # 核心决策（一句话）
-                one_sentence = core.get('one_sentence', result.analysis_summary) if core else result.analysis_summary
+                one_sentence = plain.get('summary') or result.analysis_summary
                 if one_sentence:
                     lines.append(f"📌 **{one_sentence[:80]}**")
                     lines.append("")
@@ -1858,6 +1908,9 @@ class NotificationService(
                 f"{labels['score_label']}:{result.sentiment_score} | "
                 f"{localize_trend_prediction(result.trend_prediction, report_language)}"
             )
+            plain_headline = build_plain_summary(result, report_language).get('headline')
+            if plain_headline:
+                lines.append(f"👉 {plain_headline}")
             news_disclosure = self._empty_news_disclosure(result, report_language)
             if news_disclosure:
                 lines.append(news_disclosure)
@@ -1946,6 +1999,9 @@ class NotificationService(
                 f"{signal_text} | "
                 f"{labels['score_label']} {r.sentiment_score} | {one}"
             )
+            plain_line = build_plain_summary(r, report_language).get('headline')
+            if plain_line:
+                lines.append(f"👉 {plain_line}")
             news_disclosure = self._empty_news_disclosure(r, report_language)
             if news_disclosure:
                 lines.append(news_disclosure)
@@ -1993,15 +2049,29 @@ class NotificationService(
         if excerpt:
             lines.extend([excerpt, ""])
 
+        plain = build_plain_summary(result, report_language)
+        lines.extend([f"### 🧭 {plain['title']}", ""])
+        lines.extend(format_plain_summary_lines(plain, report_language))
+        lines.append("")
+
         self._append_market_snapshot(lines, result)
 
         # 核心决策（一句话）
-        one_sentence = core.get('one_sentence', result.analysis_summary) if core else result.analysis_summary
+        one_sentence = plain.get('summary') or result.analysis_summary
         if one_sentence:
             lines.extend([
                 f"### 📌 {labels['core_conclusion_heading']}",
                 "",
                 f"**{signal_text}**: {one_sentence}",
+                "",
+            ])
+
+        outlook_lines = self._format_outlook_lines(result, labels)
+        if outlook_lines:
+            lines.extend([
+                f"### 🔭 {labels['outlook_heading']}",
+                "",
+                *outlook_lines,
                 "",
             ])
 
@@ -2103,8 +2173,8 @@ class NotificationService(
             lines.extend([
                 f"### 💼 {labels['position_advice_heading']}",
                 "",
-                f"- 🆕 **{labels['no_position_label']}**: {pos_advice.get('no_position', self._get_display_operation_advice(result, report_language))}",
-                f"- 💼 **{labels['has_position_label']}**: {pos_advice.get('has_position', labels['continue_holding'])}",
+                f"- 🆕 **{labels['no_position_label']}**: {pos_advice.get('no_position') or plain.get('no_position') or self._get_display_operation_advice(result, report_language)}",
+                f"- 💼 **{labels['has_position_label']}**: {pos_advice.get('has_position') or plain.get('has_position') or labels['continue_holding']}",
                 "",
             ])
 

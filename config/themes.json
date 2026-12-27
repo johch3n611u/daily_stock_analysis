@@ -1,0 +1,7 @@
+{
+  "光通信": ["COHR", "LITE", "AAOI", "CIEN"],
+  "晶片": ["NVDA", "AMD", "AVGO", "TSM", "ARM"],
+  "電力": ["VST", "CEG", "NRG", "SMR", "XE"],
+  "儲存": ["MU", "WDC", "STX", "SNDK"],
+  "算力": ["CRWV", "IREN", "HIVE", "CLSK", "BTDR"]
+}

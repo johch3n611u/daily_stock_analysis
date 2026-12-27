@@ -35,6 +35,11 @@ from src.report_language import (
     normalize_strategy_synthesis_payload,
     strategy_invalid_opinion_count,
 )
+from src.services.plain_summary import (
+    build_plain_summary,
+    format_plain_summary_lines,
+    get_plain_title,
+)
 from src.schemas.decision_action import (
     display_action_fields_for_result,
     display_decision_type_for_result,
@@ -162,6 +167,7 @@ def render(
         }.get(display_action, display_action)
         _, se, _ = get_signal_level(signal_action or display_advice, r.sentiment_score, report_language)
         rn = get_localized_stock_name(r.name, r.code, report_language)
+        plain = build_plain_summary(r, report_language)
         sorted_enriched.append({
             "result": r,
             "empty_news_disclosure": empty_news_disclosure(r, report_language),
@@ -170,6 +176,13 @@ def render(
             "stock_name": _escape_md(rn),
             "localized_operation_advice": display_advice,
             "localized_trend_prediction": localize_trend_prediction(r.trend_prediction, report_language),
+            "plain_summary": plain,
+            "plain_lines": format_plain_summary_lines(
+                plain,
+                report_language,
+                heading_level=3,
+                stock_title=f"{se} {_escape_md(rn)}（{r.code}）",
+            ),
         })
 
     display_buckets = [
@@ -226,6 +239,7 @@ def render(
         "models_used": models_used,
         "show_llm_model": show_llm_model,
         "market_status_line": market_status_line(),
+        "plain_title": get_plain_title(report_language),
         "escape_md": _escape_md,
         "clean_sniper": _clean_sniper_value,
         "failed_checks": failed_checks,
