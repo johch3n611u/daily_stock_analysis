@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- [chore] 默认模型调整：`LITELLM_MODEL` / `AGENT_LITELLM_MODEL` 由 `anthropic/MiniMax-M4` 改为 `anthropic/DeepSeek-Flash`，`LITELLM_FALLBACK_MODELS` 改为 `anthropic/mimo-v2.6-flash`（GitHub Variables 与本地 .env 同步），避免 MiniMax Token Plan 额度耗尽时每档先撞 M4。
 - [新功能] 分析报告顶部新增「先看这里（白话版）」确定性摘要，并随 API `report.plain_summary` 与 `AnalysisResult.to_dict()["plain_summary"]` 返回：用新手可照做的白话给出当前动作、空仓/持仓建议、涨跌原因（最強多空訊號/利好/風險）、参考价位、赚赔比、缺口径止损/追高/点位倒挂提醒；详细技术面与原有字段保持不变，同时分析 Prompt 要求 `one_sentence` / `position_advice` 等结论字段使用白话表达；日報新增「短中长期展望」段（短期/中期/长期），对 QQQ、0050.TW 等既有自选股同步生效。
 - [修复] LLM 响应为「说明文字 + 单一 ```json 围栏」时不再误判为 ambiguous_json：围栏外仅剩无 JSON 候选的模型旁注（如分析 Prompt 本身要求的股票名称更正行）时按唯一 JSON 候选解析，多围栏/围栏外含 JSON/非 json 语言围栏仍保持原拒绝行为。
 
